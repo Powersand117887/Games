@@ -1,7 +1,11 @@
 # Builds a signed APK and publishes it as a GitHub Release.
-# Triggered by pushing a tag like v1.2.3:
-#   git tag v1.2.3 && git push origin v1.2.3
-# Release assets are not Actions artifacts, so they cost nothing to store.
+#
+# A release happens when either:
+#   - the version in wish_planner/pubspec.yaml changes on main or a claude/
+#     branch and there is no release for that version yet, or
+#   - someone pushes a tag like v1.2.3.
+# The workflow creates the tag itself. Release assets are not Actions
+# artifacts, so they cost nothing to store.
 #
 # Signing uses these repository secrets (Settings > Secrets and variables >
 # Actions). Keep the same key forever, or users cannot update in place.
@@ -16,12 +20,16 @@ name: Release
 on:
   push:
     tags: ['v*']
+    branches: ['main', 'claude/**']
+    # Branch pushes only release when the version may have changed.
+    # (Path filters do not apply to tag pushes.)
+    paths: ['wish_planner/pubspec.yaml']
 
 permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
@@ -34,38 +42,56 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Version from tag
+      - name: Decide version
         id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$GITHUB_REF_NAME"
-          version="${tag#v}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            version="${GITHUB_REF_NAME#v}"
+          else
+            version=$(sed -nE 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' pubspec.yaml)
+          fi
           if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            echo "::error::Tags must look like v1.2.3, got $tag"
+            echo "::error::Versions must look like 1.2.3, got '$version'"
             exit 1
           fi
           code=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Releasing $version as $tag (version code $code)"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "Releasing $version (version code $code)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@v5
+        if: steps.version.outputs.skip != 'true'
         with:
           distribution: temurin
           java-version: '21'
 
       - uses: subosito/flutter-action@v2
+        if: steps.version.outputs.skip != 'true'
         with:
           channel: stable
           flutter-version: 3.50.3
           cache: true
 
       - name: Get packages
+        if: steps.version.outputs.skip != 'true'
         run: flutter pub get
 
       - name: Test
+        if: steps.version.outputs.skip != 'true'
         run: flutter test
 
       - name: Set up signing
+        if: steps.version.outputs.skip != 'true'
         id: signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -88,6 +114,7 @@ jobs:
           fi
 
       - name: Build APK
+        if: steps.version.outputs.skip != 'true'
         run: >
           flutter build apk --release
           --build-name=${{ steps.version.outputs.version }}
@@ -95,13 +122,15 @@ jobs:
           --dart-define=APP_VERSION=${{ steps.version.outputs.version }}
 
       - name: Remove signing files
-        if: always()
+        if: always() && steps.version.outputs.skip != 'true'
         run: rm -f android/upload-keystore.jks android/key.properties
 
       - name: Privacy check
+        if: steps.version.outputs.skip != 'true'
         run: ../.github/scripts/check-apk-permissions.sh build/app/outputs/flutter-apk/app-release.apk
 
       - name: Prepare release files
+        if: steps.version.outputs.skip != 'true'
         id: files
         run: |
           version=${{ steps.version.outputs.version }}
@@ -130,13 +159,15 @@ jobs:
           } >> "$notes"
 
       - name: Publish release
+        if: steps.version.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${{ steps.version.outputs.version }}
-          gh release create "$GITHUB_REF_NAME" \
+          gh release create "${{ steps.version.outputs.tag }}" \
             "../dist/wish-planner-v$version.apk" \
             "../dist/wish-planner-v$version.apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
             --title "Wish Planner $version" \
-            --notes-file ../dist/notes.md \
-            --verify-tag
+            --notes-file ../dist/notes.md

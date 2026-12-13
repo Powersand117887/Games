@@ -90,9 +90,11 @@ for your own phone.
 
 ## Releases
 
-Pushing a tag like `v1.2.3` runs [`.github/workflows/release.yml`](../.github/workflows/release.yml),
-which tests, builds and signs the APK and publishes it as a GitHub Release.
-Release files are not Actions artifacts, so they do not use artifact
+Releases are automatic. Bump `version:` in `pubspec.yaml` and push to `main`
+or a `claude/` branch; [`.github/workflows/release.yml`](../.github/workflows/release.yml)
+then tests, builds and signs the APK and publishes it as a GitHub Release,
+unless that version is already released. Pushing a tag like `v1.2.3` works
+too. Release files are not Actions artifacts, so they do not use artifact
 storage. Notes for a version go in `release_notes/v1.2.3.md`.
 
 Signing uses four repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
