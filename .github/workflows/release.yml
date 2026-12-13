@@ -1,0 +1,142 @@
+# Builds a signed APK and publishes it as a GitHub Release.
+# Triggered by pushing a tag like v1.2.3:
+#   git tag v1.2.3 && git push origin v1.2.3
+# Release assets are not Actions artifacts, so they cost nothing to store.
+#
+# Signing uses these repository secrets (Settings > Secrets and variables >
+# Actions). Keep the same key forever, or users cannot update in place.
+#   KEYSTORE_BASE64    the .jks file, base64-encoded
+#   KEYSTORE_PASSWORD  its password
+#   KEY_ALIAS          the key alias inside it
+#   KEY_PASSWORD       the key password (optional, defaults to KEYSTORE_PASSWORD)
+# Without them (for example in a fork) the APK is signed with a temporary key
+# and the release notes say so.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: wish_planner
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Version from tag
+        id: version
+        run: |
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          if ! [[ "$version" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tags must look like v1.2.3, got $tag"
+            exit 1
+          fi
+          code=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Releasing $version (version code $code)"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Test
+        run: flutter test
+
+      - name: Set up signing
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android/upload-keystore.jks
+            {
+              echo "storeFile=upload-keystore.jks"
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            } > android/key.properties
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Signing secrets are not set; the APK uses a temporary key."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK
+        run: >
+          flutter build apk --release
+          --build-name=${{ steps.version.outputs.version }}
+          --build-number=${{ steps.version.outputs.code }}
+          --dart-define=APP_VERSION=${{ steps.version.outputs.version }}
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/upload-keystore.jks android/key.properties
+
+      - name: Privacy check
+        run: ../.github/scripts/check-apk-permissions.sh build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Prepare release files
+        id: files
+        run: |
+          version=${{ steps.version.outputs.version }}
+          mkdir -p ../dist
+          apk="../dist/wish-planner-v$version.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          echo "$sha  wish-planner-v$version.apk" > "$apk.sha256"
+
+          notes=../dist/notes.md
+          if [ -f "release_notes/v$version.md" ]; then
+            cat "release_notes/v$version.md" > "$notes"
+          else
+            echo "Wish Planner $version" > "$notes"
+          fi
+          if [ "${{ steps.signing.outputs.signed }}" != "true" ]; then
+            {
+              echo
+              echo "> **Note:** this build is signed with a temporary key. Installing a later"
+              echo "> version may need an uninstall first: use Settings › Copy backup before you do."
+            } >> "$notes"
+          fi
+          {
+            echo
+            echo "SHA-256 of \`wish-planner-v$version.apk\`: \`$sha\`"
+          } >> "$notes"
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${{ steps.version.outputs.version }}
+          gh release create "$GITHUB_REF_NAME" \
+            "../dist/wish-planner-v$version.apk" \
+            "../dist/wish-planner-v$version.apk.sha256" \
+            --title "Wish Planner $version" \
+            --notes-file ../dist/notes.md \
+            --verify-tag

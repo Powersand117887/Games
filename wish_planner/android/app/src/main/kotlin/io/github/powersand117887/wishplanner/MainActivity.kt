@@ -1,4 +1,4 @@
-package io.github.powersand.wish_planner
+package io.github.powersand117887.wishplanner
 
 import io.flutter.embedding.android.FlutterActivity
 

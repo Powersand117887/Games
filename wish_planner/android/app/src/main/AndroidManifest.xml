@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Privacy: this app deliberately requests NO internet permission.
+         The release build is checked in CI and fails if one sneaks in. -->
     <application
-        android:label="wish_planner"
+        android:label="Wish Planner"
+        android:allowBackup="false"
+        android:roundIcon="@mipmap/ic_launcher"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
