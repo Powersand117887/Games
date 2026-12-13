@@ -219,20 +219,25 @@ class _StatTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              AnimatedCount(
-                pulls,
-                style: TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.w800,
-                  color: highlight ? Palette.goldBright : Palette.text,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                AnimatedCount(
+                  pulls,
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    color: highlight ? Palette.goldBright : Palette.text,
+                  ),
                 ),
-              ),
-              const Text(' pulls', style: TextStyle(color: Palette.muted)),
-            ],
+                const Text(' pulls', style: TextStyle(color: Palette.muted)),
+              ],
+            ),
           ),
           const SizedBox(height: 2),
           short == 0
