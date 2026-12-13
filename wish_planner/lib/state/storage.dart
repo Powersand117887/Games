@@ -68,10 +68,15 @@ class FileStorage implements Storage {
   Future<void> clear() async {
     final dir = await _folder();
     if (!await dir.exists()) return;
+    // Only the files this app writes: data and portraits.
     await for (final e in dir.list()) {
-      try {
-        await e.delete(recursive: true);
-      } catch (_) {}
+      final name = e.uri.pathSegments.lastWhere((s) => s.isNotEmpty);
+      if (e is File &&
+          (name.startsWith('data.json') || name.startsWith('portrait_'))) {
+        try {
+          await e.delete();
+        } catch (_) {}
+      }
     }
   }
 }
