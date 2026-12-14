@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../model/budget.dart';
+import '../model/diary.dart';
 import '../model/gacha.dart';
 import '../model/income.dart';
 import 'storage.dart';
@@ -145,6 +146,10 @@ class AppState extends ChangeNotifier {
   bool deductOnLog = true;
   final List<FiveStarEntry> history = [];
 
+  // Primogem diary, oldest day first.
+  final List<DayEntry> diary = [];
+  int _lastPrimos = 0;
+
   // Savings.
   DateTime? _target;
   bool commissions = true;
@@ -247,6 +252,10 @@ class AppState extends ChangeNotifier {
   // Edits. Each one notifies listeners and saves.
 
   void _changed() {
+    if (primos != _lastPrimos) {
+      _dayFor(_lastPrimos).closing = primos;
+      _lastPrimos = primos;
+    }
     notifyListeners();
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 300), save);
@@ -356,6 +365,38 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
+  /// Today's diary entry, if anything changed today.
+  DayEntry? get todayEntry =>
+      diary.isNotEmpty && diary.last.date == today ? diary.last : null;
+
+  /// Primogems at the end of the previous day.
+  int get primosDayBefore => todayEntry?.opening ?? primos;
+
+  /// Primogems logged as earned today.
+  int get earnedToday => todayEntry?.earned ?? 0;
+
+  DiaryStats diaryStats({int days = 7}) =>
+      DiaryStats.of(diary, today, days: days);
+
+  /// Today's entry, made if needed with [opening] as yesterday's total.
+  DayEntry _dayFor(int opening) {
+    final entry = todayEntry;
+    if (entry != null) return entry;
+    final made = DayEntry(date: today, opening: opening, closing: opening);
+    diary.add(made);
+    if (diary.length > 400) diary.removeRange(0, diary.length - 400);
+    return made;
+  }
+
+  /// Adds primogems earned today to the wallet and the diary.
+  void logEarnings(int amount) {
+    if (amount <= 0) return;
+    _snapshot('Added ${amount == 1 ? '1 primogem' : '$amount primogems'}');
+    _dayFor(primos).earned += amount;
+    primos = math.min(primos + amount, 99999999);
+    _changed();
+  }
+
   void deleteHistoryEntry(FiveStarEntry entry) =>
       edit(() => history.remove(entry));
 
@@ -428,6 +469,7 @@ class AppState extends ChangeNotifier {
       'haptics': haptics,
     },
     'history': [for (final h in history) h.toJson()],
+    'diary': [for (final d in diary) d.toJson()],
   };
 
   void _apply(Object? raw, {required bool portraitsFromData}) {
@@ -476,6 +518,18 @@ class AppState extends ChangeNotifier {
             .map(FiveStarEntry.fromJson)
             .whereType<FiveStarEntry>(),
       );
+
+    final days = <DateTime, DayEntry>{
+      for (final d
+          in (raw['diary'] is List ? raw['diary'] as List : const [])
+              .map(DayEntry.fromJson)
+              .whereType<DayEntry>())
+        d.date: d,
+    };
+    diary
+      ..clear()
+      ..addAll(days.values.toList()..sort((a, b) => a.date.compareTo(b.date)));
+    _lastPrimos = primos;
   }
 
   /// Backup text the player can keep anywhere. Pictures are not included.

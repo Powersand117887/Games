@@ -538,3 +538,164 @@ class _OutcomeTile extends StatelessWidget {
     );
   }
 }
+
+/// Asks how many primogems the player earned today and adds them.
+Future<void> logEarnings(BuildContext context) async {
+  final state = AppScope.read(context);
+  final amount = await _sheet<int>(
+    context,
+    (context) => const _EarningsSheet(),
+  );
+  if (amount == null || amount <= 0 || !context.mounted) return;
+  state.logEarnings(amount);
+  buzz(context, Buzz.medium);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('+${fmt(amount)} today. New total ${fmt(state.primos)}.'),
+        action: SnackBarAction(label: 'Undo', onPressed: state.undo),
+      ),
+    );
+}
+
+class _EarningsSheet extends StatefulWidget {
+  const _EarningsSheet();
+
+  @override
+  State<_EarningsSheet> createState() => _EarningsSheetState();
+}
+
+class _EarningsSheetState extends State<_EarningsSheet> {
+  final _controller = TextEditingController();
+
+  int get _amount => (int.tryParse(_controller.text) ?? 0).clamp(0, 999999);
+
+  void _add(int n) {
+    final v = (_amount + n).clamp(0, 999999);
+    _controller.text = '$v';
+    _controller.selection = TextSelection.collapsed(offset: '$v'.length);
+    buzz(context, Buzz.tick);
+    setState(() {});
+  }
+
+  void _done() => Navigator.pop(context, _amount);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppScope.of(context);
+    final already = state.earnedToday;
+    final now = state.primos;
+    final after = now + _amount;
+    final accent = context.accent;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Primogems earned today', style: display(22)),
+        const SizedBox(height: 6),
+        Text(
+          already > 0
+              ? 'You already logged +${fmt(already)} today. This adds to it.'
+              : 'Commissions, events, chests: whatever you got today.',
+          style: const TextStyle(color: Palette.muted),
+        ),
+        const SizedBox(height: 18),
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          textInputAction: TextInputAction.done,
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (_) => _done(),
+          style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800),
+          textAlign: TextAlign.center,
+          decoration: const InputDecoration(hintText: '0', prefixText: '+ '),
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final (label, n) in const [
+              ('Commissions 60', 60),
+              ('Welkin 90', 90),
+              ('Both 150', 150),
+              ('+20', 20),
+              ('+40', 40),
+              ('+400', 400),
+              ('+800', 800),
+            ])
+              ActionChip(label: Text(label), onPressed: () => _add(n)),
+          ],
+        ),
+        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: accent.withValues(alpha: 0.3)),
+          ),
+          child: Row(
+            children: [
+              _PreviewNumber('Day before', state.primosDayBefore),
+              _PreviewNumber('Now', now),
+              _PreviewNumber('New total', after, color: accent),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: _amount > 0 ? _done : null,
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          child: Text(_amount > 0 ? 'Add +${fmt(_amount)}' : 'Add'),
+        ),
+      ],
+    );
+  }
+}
+
+class _PreviewNumber extends StatelessWidget {
+  const _PreviewNumber(this.label, this.value, {this.color});
+
+  final String label;
+  final int value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: Column(
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: const TextStyle(
+            color: Palette.muted,
+            fontSize: 10,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 4),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            fmt(value),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              color: color,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}

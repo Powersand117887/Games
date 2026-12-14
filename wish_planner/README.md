@@ -1,20 +1,37 @@
+<div align="center">
+
+<img src="branding/icon-512.png" width="96" alt="Wish Planner icon">
+
 # Wish Planner
 
-An offline pity and wish planner for Genshin Impact, for Android.
+**An offline pity, odds and primogem planner for Genshin Impact, for Android.**
+
+[![Latest release](https://img.shields.io/github/v/release/powersand117887/games?label=download&color=f2c66b)](https://github.com/powersand117887/games/releases/latest)
+[![Build](https://github.com/powersand117887/games/actions/workflows/build.yml/badge.svg)](https://github.com/powersand117887/games/actions/workflows/build.yml)
+[![Android 7+](https://img.shields.io/badge/Android-7%2B-7be0a6)](#install)
+[![No internet permission](https://img.shields.io/badge/internet%20permission-none-8fd3ff)](PRIVACY.md)
+
+</div>
 
 It answers the questions you actually have before a banner: *how many
 primogems until soft pity, what are my odds with what I have, and how much
-will I have saved by the time the banner I want comes out?*
+will I have saved by the time the banner I want comes out?* And it keeps a
+daily diary of your primogems, so you can see exactly how your stash grows.
 
 **No internet permission. No ads. No accounts. No purchases. No tracking.**
 The app cannot send anything anywhere, and CI fails the build if that ever
 changes.
 
-<p>
-  <img src="docs/screenshots/pity.webp" width="190" alt="Pity gauge">
-  <img src="docs/screenshots/soft-pity.webp" width="190" alt="Soft pity with the Pyro accent">
-  <img src="docs/screenshots/odds.webp" width="190" alt="Odds curve">
-  <img src="docs/screenshots/savings.webp" width="190" alt="Savings timeline">
+<p align="center">
+  <img src="docs/screenshots/pity.webp" width="24%" alt="Pity gauge">
+  <img src="docs/screenshots/primos.webp" width="24%" alt="Primogem diary">
+  <img src="docs/screenshots/add-today.webp" width="24%" alt="Adding today's primogems">
+  <img src="docs/screenshots/soft-pity.webp" width="24%" alt="Soft pity with the Pyro accent">
+</p>
+<p align="center">
+  <img src="docs/screenshots/odds.webp" width="24%" alt="Odds curve">
+  <img src="docs/screenshots/savings.webp" width="24%" alt="Savings timeline">
+  <img src="docs/screenshots/settings.webp" width="24%" alt="Settings">
 </p>
 
 ## Install
@@ -39,6 +56,16 @@ the APK's SHA-256 if you want to check the download.
 - Milestones: primogems still needed for soft pity, hard pity and the
   worst case for your featured 5★.
 
+**Primogems** (new in 1.1)
+- Tap **Add today** and enter what you earned: the sheet shows the day
+  before, your total now and the new total as you type. Quick buttons for
+  commissions (60), Welkin (90) and both (150).
+- The day's total, how much you had the day before, the change and what you
+  earned today, at a glance.
+- A 14-day chart, your last-7-days total, daily average and streak.
+- A diary of every day: closing total, earned, spent and where it started.
+- **Set total** fixes your count without counting it as earned.
+
 **Odds**
 - Exact chances for C0 to C6 or R1 to R5, worked out over every possible
   run of pulls (not a random simulation), as a curve you can drag across.
@@ -59,7 +86,8 @@ the APK's SHA-256 if you want to check the download.
 
 **Your data**
 - Stored only on the phone. Android cloud backup is off on purpose.
-- Copy a backup as text and restore it on any phone.
+- Copy a backup as text and restore it on any phone. Backups include the
+  primogem diary. See [PRIVACY.md](PRIVACY.md).
 
 ## The math
 
@@ -101,6 +129,10 @@ Signing uses four repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
 `KEY_ALIAS` and `KEY_PASSWORD`. Keep the same key for every release, or
 people cannot update without reinstalling. Forks without the secrets still
 get a working APK, signed with a temporary key.
+
+## Changes
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

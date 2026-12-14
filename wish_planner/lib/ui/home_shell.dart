@@ -2,12 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'pages/odds_page.dart';
 import 'pages/pity_page.dart';
+import 'pages/primos_page.dart';
 import 'pages/savings_page.dart';
 import 'pages/settings_page.dart';
 import 'widgets/common.dart';
 import 'widgets/starfield.dart';
 
-/// The four tabs over the night-sky background.
+/// The five tabs over the night-sky background.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -44,7 +45,8 @@ class _HomeShellState extends State<HomeShell> {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final pages = [
-      PityPage(onOpenOdds: () => _go(1)),
+      PityPage(onOpenOdds: () => _go(2)),
+      const PrimosPage(),
       const OddsPage(),
       const SavingsPage(),
       const SettingsPage(),
@@ -80,6 +82,11 @@ class _HomeShellState extends State<HomeShell> {
             icon: Icon(Icons.donut_large_outlined),
             selectedIcon: Icon(Icons.donut_large),
             label: 'Pity',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.diamond_outlined),
+            selectedIcon: Icon(Icons.diamond),
+            label: 'Primos',
           ),
           NavigationDestination(
             icon: Icon(Icons.insights_outlined),

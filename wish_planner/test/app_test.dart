@@ -76,4 +76,24 @@ void main() {
     expect(state.dataFor(state.banner).goalCopies, 3);
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('adding today\'s primogems shows the new total', (tester) async {
+    final state = await pumpApp(tester);
+    state.setWallet(primos: 1000);
+    await tester.tap(find.text('Primos'));
+    await tester.pump();
+    expect(find.text('TOTAL TODAY'), findsOneWidget);
+    await tester.tap(find.text('Add today'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Commissions 60'));
+    await tester.tap(find.text('Welkin 90'));
+    await tester.pump();
+    expect(find.text('1,150'), findsOneWidget); // The new total, previewed.
+    await tester.tap(find.text('Add +150'));
+    await tester.pumpAndSettle();
+    expect(state.primos, 1150);
+    expect(state.earnedToday, 150);
+    expect(find.text('+150'), findsWidgets);
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

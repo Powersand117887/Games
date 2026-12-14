@@ -28,6 +28,8 @@ void main() {
         );
         s.setGoal(banner, BannerRules.of(banner).maxCopies);
         s.edit(() => s.otherPrimos = 99999);
+        s.logEarnings(999999);
+        s.setWallet(primos: 1);
         s.history.add(
           FiveStarEntry(
             when: DateTime(2026, 1, 1),
@@ -38,7 +40,7 @@ void main() {
         );
         await tester.pumpWidget(WishPlannerApp(state: s));
         await tester.pump();
-        for (final tab in ['Odds', 'Savings', 'Settings', 'Pity']) {
+        for (final tab in ['Primos', 'Odds', 'Savings', 'Settings', 'Pity']) {
           // Scroll through the whole page to lay out every card.
           for (var i = 0; i < 8; i++) {
             await tester.drag(
