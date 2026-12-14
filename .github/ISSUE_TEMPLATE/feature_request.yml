@@ -1,0 +1,22 @@
+name: Feature idea
+description: Suggest something new or better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe what you're trying to plan or track, not just the button you want.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: checkboxes
+    id: offline
+    attributes:
+      label: Ground rules
+      options:
+        - label: This works without internet access. Wish Planner will never go online.
+          required: true

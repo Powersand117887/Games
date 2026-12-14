@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/powersand117887/games/security/advisories/new
+    about: Report security issues privately, please.
+  - name: Download the latest release
+    url: https://github.com/powersand117887/games/releases/latest
+    about: Make sure you're on the newest version before reporting a bug.

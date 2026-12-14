@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF3CC"/>
+      <stop offset="0.55" stop-color="#F2C66B"/>
+      <stop offset="1" stop-color="#D9973A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="54" cy="54" r="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE9A8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="54" cy="54" r="27" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="4.5"/>
+  <path d="M54 27 A27 27 0 1 1 28.63 44.77" fill="none" stroke="url(#gold)" stroke-width="4.5" stroke-linecap="round"/>
+  <circle cx="28.63" cy="44.77" r="3.4" fill="#FFF8E1"/>
+  <circle cx="54" cy="54" r="22" fill="url(#glow)"/>
+  <path d="M54 38 Q56.7 51.3 70 54 Q56.7 56.7 54 70 Q51.3 56.7 38 54 Q51.3 51.3 54 38 Z" fill="url(#gold)"/>
+  <path d="M66 35.5 Q66.8 39.2 70.5 40 Q66.8 40.8 66 44.5 Q65.2 40.8 61.5 40 Q65.2 39.2 66 35.5 Z" fill="#FFF3CC"/>
+  <path d="M42 63 Q42.6 65.4 45 66 Q42.6 66.6 42 69 Q41.4 66.6 39 66 Q41.4 65.4 42 63 Z" fill="#FFF3CC" fill-opacity="0.85"/>
+</svg>
